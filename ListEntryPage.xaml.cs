@@ -5,12 +5,12 @@ namespace NeagStefanLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListEntryPage(ShoppingListDatabase database)
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
     // Se execută de fiecare dată când pagina devine vizibilă,
@@ -18,13 +18,48 @@ public partial class ListEntryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        collectionView.ItemsSource = await database.SearchShopListsAsync(searchBar.Text);
+        await LoadShopListsAsync();
     }
 
-    // Sarcina 1: la modificarea textului afișăm doar listele care conțin textul
+    // Încarcă listele de pe server; dacă există text în SearchBar, doar pe cele care îl conțin.
+    async Task LoadShopListsAsync()
+    {
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+                "Verificați conexiunea la internet.", "OK");
+            return;
+        }
+
+        string? text = searchBar.Text;
+        try
+        {
+            var lists = string.IsNullOrWhiteSpace(text)
+                ? await service.GetShopListsAsync()
+                : await service.SearchShopListsAsync(text);
+
+            // dacă textul s-a schimbat între timp, rezultatul nu mai este actual
+            if (text == searchBar.Text)
+                collectionView.ItemsSource = lists;
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+                $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
+    }
+
+    // Sarcina 1: la modificarea textului căutăm listele pe server
     async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
-        collectionView.ItemsSource = await database.SearchShopListsAsync(e.NewTextValue);
+        await LoadShopListsAsync();
+    }
+
+    // Sarcina 3: la tragerea în jos a listei reîncărcăm datele de pe server
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        await LoadShopListsAsync();
+        refreshView.IsRefreshing = false;
     }
 
     async void OnShopListAddedClicked(object? sender, EventArgs e)

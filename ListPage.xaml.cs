@@ -1,5 +1,5 @@
 using System.Globalization;
-using SQLite;
+using System.Net;
 using NeagStefanLab7.Data;
 using NeagStefanLab7.Models;
 
@@ -7,12 +7,12 @@ namespace NeagStefanLab7;
 
 public partial class ListPage : ContentPage, IQueryAttributable
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListPage(ShoppingListDatabase database)
+    public ListPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
     // Primeste parametrii transmisi prin GoToAsync
@@ -35,7 +35,7 @@ public partial class ListPage : ContentPage, IQueryAttributable
             return;
         }
 
-        // Sarcina 2: bugetul trebuie sa fie un numar pozitiv
+        // bugetul trebuie sa fie un numar pozitiv (Laboratorul 7)
         if (!TryParseBudget(budgetEntry.Text, out var budget) || budget <= 0)
         {
             await DisplayAlertAsync("Buget invalid",
@@ -47,14 +47,18 @@ public partial class ListPage : ContentPage, IQueryAttributable
         slist.Date = DateTime.Now;
         try
         {
-            await database.SaveShopListAsync(slist);
+            await service.SaveShopListAsync(slist);
             await Shell.Current.GoToAsync("..");
         }
-        catch (SQLiteException)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
         {
-            // descrierea trebuie sa fie unica (atributul [Unique])
+            // Sarcina 2: serviciul a raspuns cu 409, descrierea exista deja
+            await DisplayAlertAsync("Descriere duplicată", ex.Message, "OK");
+        }
+        catch (HttpRequestException ex)
+        {
             await DisplayAlertAsync("Eroare",
-                "Există deja o listă cu această descriere.", "OK");
+                $"Lista nu a putut fi salvată: {ex.Message}", "OK");
         }
     }
 
@@ -76,7 +80,16 @@ public partial class ListPage : ContentPage, IQueryAttributable
             if (!confirm)
                 return;
 
-            await database.DeleteShopListAsync(slist);
+            try
+            {
+                await service.DeleteShopListAsync(slist);
+            }
+            catch (HttpRequestException ex)
+            {
+                await DisplayAlertAsync("Eroare",
+                    $"Lista nu a putut fi ștearsă: {ex.Message}", "OK");
+                return;
+            }
         }
 
         await Shell.Current.GoToAsync("..");

@@ -10,33 +10,37 @@
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,*">
-        <!-- Sarcina 1: căutarea listelor -->
+        <!-- Sarcina 1: căutarea listelor pe server -->
         <SearchBar x:Name="searchBar"
                    Placeholder="Search shopping lists"
                    Margin="20,10,20,0"
                    TextChanged="OnSearchTextChanged" />
 
-        <CollectionView x:Name="collectionView"
-                        Grid.Row="1"
-                        Margin="20"
-                        SelectionMode="Single"
-                        SelectionChanged="OnSelectionChanged">
-            <CollectionView.EmptyView>
-                <Label Text="No shopping lists yet."
-                       HorizontalOptions="Center" />
-            </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:ShopList">
-                    <VerticalStackLayout Padding="0,8">
-                        <Label Text="{Binding Description}" FontSize="18" />
-                        <Label Text="{Binding Date, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
-                               FontSize="13" TextColor="Gray" />
-                        <!-- Sarcina 2: bugetul listei -->
-                        <Label Text="{Binding Budget, StringFormat='{0:N2} lei'}"
-                               FontSize="13" TextColor="Gray" />
-                    </VerticalStackLayout>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+        <!-- Sarcina 3: reîmprospătarea listei la tragerea în jos -->
+        <RefreshView x:Name="refreshView"
+                     Grid.Row="1"
+                     Margin="20"
+                     Refreshing="OnRefreshing">
+            <CollectionView x:Name="collectionView"
+                            SelectionMode="Single"
+                            SelectionChanged="OnSelectionChanged">
+                <CollectionView.EmptyView>
+                    <Label Text="No shopping lists yet."
+                           HorizontalOptions="Center" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ShopList">
+                        <VerticalStackLayout Padding="0,8">
+                            <Label Text="{Binding Description}" FontSize="18" />
+                            <Label Text="{Binding Date, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
+                                   FontSize="13" TextColor="Gray" />
+                            <!-- bugetul listei (Laboratorul 7) -->
+                            <Label Text="{Binding Budget, StringFormat='{0:N2} lei'}"
+                                   FontSize="13" TextColor="Gray" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
     </Grid>
 </ContentPage>
